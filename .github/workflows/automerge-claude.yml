@@ -1,0 +1,27 @@
+# Fusión automática de los PR de Claude (ramas claude/…).
+# Los marca como listos y activa la fusión automática: GitHub fusiona en cuanto
+# se cumplen los requisitos de la rama (comprobaciones y, donde se exija, aprobación).
+# Si la rama no tiene requisitos, fusiona directamente.
+name: Auto-merge Claude
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    # Solo ramas claude/ del propio repositorio (nunca forks).
+    if: startsWith(github.head_ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Marcar para fusión automática
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr ready "$PR" || true
+          gh pr merge --auto --squash "$PR" || gh pr merge --squash "$PR"
